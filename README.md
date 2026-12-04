@@ -1,4 +1,6 @@
-## TermuxVoid-Theme 🚀
+## MendezTerminal-Config 🚀
+
+BASED ON THE BEST THEME EVER, TermuxVoid Theme
 
 ![TermuxVoid Logo](assets/tvr.png)
 
