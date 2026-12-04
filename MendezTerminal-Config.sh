@@ -7,10 +7,11 @@
 # Version: 3.4 - Renamed to MendezTerminal-Config.sh; removed jp2a and image banner logic; added nala and micro dependencies; embedded custom wlcm.sh ("Welcome To MendezTerminal!") and custom config.fish with ASCII logo, pkg->nala, and apkg->original pkg aliases.
 # Version: 3.5 - Updated repository source to https://github.com/elmendezz/MendezTerminal-Config.git and added automatic asset path fallback (assets/ or repo root).
 # Version: 3.6 - Added existing installation detection, user confirmation prompt before overwriting, automatic timestamped backup, and clean MOTD restoration when reconfiguring without banner.
+# Version: 3.7 - Forced interactive terminal input (< /dev/tty) on all read prompts so user questions never get skipped when piped or invoked from subshells.
 # =============================================
 
 # MendezTerminal-Config
-# Version: 3.6
+# Version: 3.7
 # Author: elmendezz (Based on TermuxVoid Team)
 # Github: https://github.com/elmendezz/MendezTerminal-Config
 # Description: 
@@ -62,7 +63,7 @@ REQUIRED_PKGS=(
 # =============================================
 show_header() {
     clear
-    echo -e "${CYAN}MendezTerminal-Config v3.6${NC}"
+    echo -e "${CYAN}MendezTerminal-Config v3.7${NC}"
     echo -e "${GREEN}Professional terminal customization for Termux${NC}\n"
     echo -e "${YELLOW}This script will:${NC}"
     echo -e " • Install Fish shell and set as default"
@@ -103,7 +104,8 @@ cleanup() {
 check_existing_config() {
     if [ -f "$CONFIG_DIR/fish/config.fish" ] || [ -f "$CONFIG_DIR/starship.toml" ] || [ -f "$TERMUX_DIR/wlcm.sh" ]; then
         echo -e "${YELLOW}[!] Existing MendezTerminal / shell configuration detected.${NC}"
-        read -p "$(echo -e "${CYAN}Do you want to overwrite and reconfigure? [y/N]: ${NC}")" reconf_choice
+        printf "${CYAN}Do you want to overwrite and reconfigure? [y/N]: ${NC}"
+        read -r reconf_choice < /dev/tty
         
         if [[ ! "$reconf_choice" =~ ^[Yy]$ ]]; then
             echo -e "${GREEN}[✓] Keeping existing configuration untouched.${NC}"
@@ -219,7 +221,8 @@ fetch_theme() {
 # Personalizes the prompt with user's name
 # =============================================
 customize_prompt() {
-    read -p "$(echo -e "${CYAN}Enter your name for prompt (blank for default 'MendezTerminal'): ${NC}")" username
+    printf "${CYAN}Enter your name for prompt (blank for default 'MendezTerminal'): ${NC}"
+    read -r username < /dev/tty
     if [ -z "$username" ]; then
         username="MendezTerminal"
     fi
@@ -240,7 +243,8 @@ customize_prompt() {
 # Configures custom ASCII banner (optional)
 # =============================================
 setup_banner() {
-    read -p "$(echo -e "${CYAN}Configure MendezTerminal custom banner? [y/N]: ${NC}")" banner_choice
+    printf "${CYAN}Configure MendezTerminal custom banner? [y/N]: ${NC}"
+    read -r banner_choice < /dev/tty
     
     mkdir -p "$TERMUX_DIR"
 
@@ -424,7 +428,8 @@ complete_installation() {
     cleanup
     
     # Wait for user acknowledgement
-    read -p "$(echo -e "\n${CYAN}Press Enter to exit...${NC}")"
+    printf "\n${CYAN}Press Enter to exit...${NC}"
+    read -r < /dev/tty
 }
 
 # =============================================
