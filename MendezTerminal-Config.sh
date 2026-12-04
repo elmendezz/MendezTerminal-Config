@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 
-# TermuxVoid-Theme Installer
-# Version: 3.3
-# Author: TermuxVoid Team
-# Github: https://github.com/termuxvoid/TermuxVoid-Theme
+# =============================================
+# CHANGELOG
+# =============================================
+# Version: 3.3 - Original TermuxVoid-Theme Installer (fish, starship, git, jp2a, eza, custom image banner).
+# Version: 3.4 - Renamed to MendezTerminal-Config.sh; removed jp2a and image banner logic; added nala and micro dependencies; embedded custom wlcm.sh ("Welcome To MendezTerminal!") and custom config.fish with ASCII logo, pkg->nala, and apkg->original pkg aliases.
+# Version: 3.5 - Updated repository source to https://github.com/elmendezz/MendezTerminal-Config.git and added automatic asset path fallback (assets/ or repo root).
+# =============================================
+
+# MendezTerminal-Config
+# Version: 3.5
+# Author: elmendezz (Based on TermuxVoid Team)
+# Github: https://github.com/elmendezz/MendezTerminal-Config
 # Description: 
-#   This script installs and configures TermuxVoid-Theme with:
+#   This script installs and configures MendezTerminal with:
 #   - Fish shell setup
 #   - Starship prompt configuration
-#   - Optional custom banner support with jp2a
-#   - Automatic dependency installation
+#   - Embedded custom ASCII banner and wlcm.sh
+#   - Automatic dependency installation using nala
 #   - Custom MOTD modification
 #   - Self-cleaning capability
 
@@ -25,11 +33,13 @@ NC='\e[0m'          # No Color (reset)
 # =============================================
 # PATH VARIABLES AND CONFIGURATION
 # =============================================
-THEME_DIR="$TMPDIR/TermuxVoid-Theme"  # Temporary directory for theme files
-CONFIG_DIR="$HOME/.config"            # User configuration directory
-TERMUX_DIR="$HOME/.termux"            # Termux specific configuration directory
-BANNER_CONFIGURED=false               # Flag to track banner configuration
-SCRIPT_NAME=$(basename "$0")          # Name of this installation script
+REPO_URL="https://github.com/elmendezz/MendezTerminal-Config.git"
+THEME_DIR="$TMPDIR/MendezTerminal-Config"  # Temporary directory for theme files
+ASSETS_DIR="$THEME_DIR/assets"             # Default assets directory inside repo
+CONFIG_DIR="$HOME/.config"                 # User configuration directory
+TERMUX_DIR="$HOME/.termux"                 # Termux specific configuration directory
+BANNER_CONFIGURED=false                    # Flag to track banner configuration
+SCRIPT_NAME=$(basename "$0")               # Name of this installation script
 
 # =============================================
 # REQUIRED PACKAGES FOR THE THEME
@@ -38,8 +48,9 @@ REQUIRED_PKGS=(
     "fish"       # Fish shell - the default shell for this theme
     "starship"   # Starship prompt - customizable cross-shell prompt
     "git"        # Git - for cloning the repository
-    "jp2a"       # JPEG to ASCII converter - for banner display
     "eza"        # Modern ls replacement - better file listing
+    "nala"       # Modern apt/pkg frontend
+    "micro"      # Modern terminal text editor
 )
 
 # =============================================
@@ -48,14 +59,14 @@ REQUIRED_PKGS=(
 # =============================================
 show_header() {
     clear
-    echo -e "${CYAN}TermuxVoid-Theme Installer v3.3${NC}"
+    echo -e "${CYAN}MendezTerminal-Config v3.5${NC}"
     echo -e "${GREEN}Professional terminal customization for Termux${NC}\n"
     echo -e "${YELLOW}This script will:${NC}"
     echo -e " • Install Fish shell and set as default"
     echo -e " • Configure Starship prompt"
-    echo -e " • Set up Termux color scheme"
-    echo -e " • Optionally configure custom banner"
-    echo -e " • Modify MOTD display"
+    echo -e " • Set up Termux color scheme and font"
+    echo -e " • Optionally configure MendezTerminal ASCII banner"
+    echo -e " • Configure nala (pkg) and apkg (original pkg)"
     echo -e " • Clean up after installation\n"
 }
 
@@ -91,27 +102,39 @@ check_dependencies() {
     missing_pkgs=()
     
     # Check each required package
-    for pkg in "${REQUIRED_PKGS[@]}"; do
-        if ! command -v "$pkg" &>/dev/null; then
-            missing_pkgs+=("$pkg")
-            echo -e "${RED}[!] $pkg not found${NC}"
+    for pkg_item in "${REQUIRED_PKGS[@]}"; do
+        if ! command -v "$pkg_item" &>/dev/null; then
+            missing_pkgs+=("$pkg_item")
+            echo -e "${RED}[!] $pkg_item not found${NC}"
         else
-            echo -e "${GREEN}[✓] $pkg installed${NC}"
+            echo -e "${GREEN}[✓] $pkg_item installed${NC}"
         fi
     done
 
     # Install missing packages if any
     if [ ${#missing_pkgs[@]} -gt 0 ]; then
         echo -e "\n${YELLOW}[*] Installing missing packages...${NC}"
-        if apt update -y && apt upgrade -y; then
-            if apt install -y "${missing_pkgs[@]}"; then
-                echo -e "${GREEN}[+] Dependencies installed successfully${NC}"
+        
+        # Ensure nala is available first
+        if ! command -v nala &>/dev/null; then
+            echo -e "${YELLOW}[*] Bootstrapping nala...${NC}"
+            apt update -y && apt install -y nala
+        fi
+
+        if command -v nala &>/dev/null; then
+            if nala update && nala upgrade -y; then
+                if nala install -y "${missing_pkgs[@]}"; then
+                    echo -e "${GREEN}[+] Dependencies installed successfully via nala${NC}"
+                else
+                    echo -e "${RED}[!] Failed to install dependencies${NC}"
+                    exit 1
+                fi
             else
-                echo -e "${RED}[!] Failed to install dependencies${NC}"
+                echo -e "${RED}[!] Failed to update package lists${NC}"
                 exit 1
             fi
         else
-            echo -e "${RED}[!] Failed to update package lists${NC}"
+            echo -e "${RED}[!] nala could not be installed${NC}"
             exit 1
         fi
     else
@@ -143,11 +166,15 @@ set_fish_shell() {
 # Downloads the theme repository
 # =============================================
 fetch_theme() {
-    echo -e "${YELLOW}[*] Downloading theme repository...${NC}"
+    echo -e "${YELLOW}[*] Downloading theme assets from MendezTerminal-Config...${NC}"
     [ -d "$THEME_DIR" ] && rm -rf "$THEME_DIR"
     
-    if git clone --depth=1 --quiet https://github.com/termuxvoid/TermuxVoid-Theme.git "$THEME_DIR"; then
-        echo -e "${GREEN}[+] Theme repository cloned successfully${NC}"
+    if git clone --depth=1 --quiet "$REPO_URL" "$THEME_DIR"; then
+        echo -e "${GREEN}[+] Theme assets cloned successfully${NC}"
+        # Check if assets are inside assets/ folder or in the repository root
+        if [ ! -d "$ASSETS_DIR" ]; then
+            ASSETS_DIR="$THEME_DIR"
+        fi
     else
         echo -e "${RED}[!] Failed to clone repository${NC}"
         echo -e "${YELLOW}Please check your internet connection and try again.${NC}"
@@ -160,96 +187,59 @@ fetch_theme() {
 # Personalizes the prompt with user's name
 # =============================================
 customize_prompt() {
-    read -p "$(echo -e "${CYAN}Enter your name for prompt (blank for default 'TermuxVoid'): ${NC}")" username
-    if [ -n "$username" ]; then
-        if sed -i "s/TermuxVoid/$username/g" "$THEME_DIR/assets/starship.toml"; then
-            echo -e "${GREEN}[+] Prompt customized with your name${NC}"
+    read -p "$(echo -e "${CYAN}Enter your name for prompt (blank for default 'MendezTerminal'): ${NC}")" username
+    if [ -z "$username" ]; then
+        username="MendezTerminal"
+    fi
+
+    if [ -f "$ASSETS_DIR/starship.toml" ]; then
+        if sed -i "s/TermuxVoid/$username/g" "$ASSETS_DIR/starship.toml"; then
+            echo -e "${GREEN}[+] Prompt customized with '$username'${NC}"
         else
             echo -e "${RED}[!] Failed to customize prompt${NC}"
         fi
     else
-        echo -e "${YELLOW}[*] Using default prompt name${NC}"
+        echo -e "${RED}[!] starship.toml not found in repository${NC}"
     fi
 }
 
 # =============================================
 # FUNCTION: setup_banner
-# Configures custom banner (optional)
+# Configures custom ASCII banner (optional)
 # =============================================
 setup_banner() {
-    read -p "$(echo -e "${CYAN}Configure custom banner? [y/N]: ${NC}")" banner_choice
+    read -p "$(echo -e "${CYAN}Configure MendezTerminal custom banner? [y/N]: ${NC}")" banner_choice
     
+    mkdir -p "$TERMUX_DIR"
+
     if [[ "$banner_choice" =~ ^[Yy]$ ]]; then
         BANNER_CONFIGURED=true
-        read -p "$(echo -e "${YELLOW}Enter custom banner path or blank for default: ${NC}")" banner_path
         
-        # Create Termux directory if it doesn't exist
-        mkdir -p "$TERMUX_DIR"
+        # Remove motd file if it exists
+        [ -f "$PREFIX/etc/motd" ] && rm -f "$PREFIX/etc/motd"
         
-        # Handle banner image selection
-        if [ -z "$banner_path" ]; then
-            # Use default banner if no path provided
-            if [ -f "$THEME_DIR/assets/tvr.png" ]; then
-                if cp "$THEME_DIR/assets/tvr.png" "$TERMUX_DIR/"; then
-                    banner_path="$TERMUX_DIR/tvr.png"
-                    echo -e "${GREEN}[+] Using default banner${NC}"
-                else
-                    echo -e "${RED}[!] Failed to copy default banner${NC}"
-                    return
-                fi
-            fi
-        elif [ -f "$banner_path" ]; then
-            # Use custom banner if valid path provided
-            if cp "$banner_path" "$TERMUX_DIR/tvr.png"; then
-                banner_path="$TERMUX_DIR/tvr.png"
-                echo -e "${GREEN}[+] Using custom banner${NC}"
-            else
-                echo -e "${RED}[!] Failed to copy custom banner${NC}"
-                return
-            fi
+        # Create welcome script
+        cat << 'EOF' > "$TERMUX_DIR/wlcm.sh"
+#!/bin/bash
+cols=$(tput cols)
+text="Welcome To MendezTerminal!"
+padding=$(( ($cols - ${#text}) / 2 ))
+tput clear
+tput cup 0 0
+printf "%${padding}s%s\n" "" "$text"
+EOF
+        if chmod +x "$TERMUX_DIR/wlcm.sh"; then
+            echo -e "${GREEN}[+] Installed welcome script to $TERMUX_DIR/wlcm.sh${NC}"
         else
-            echo -e "${RED}[!] File not found: $banner_path${NC}"
-            return
-        fi
-
-        # Configure banner display if image exists
-        if [ -f "$banner_path" ]; then
-            # Remove motd file if it exists
-            [ -f "$PREFIX/etc/motd" ] && rm -f "$PREFIX/etc/motd"
-            
-            # Install welcome script
-            if [ -f "$THEME_DIR/assets/wlcm.sh" ]; then
-                if cp "$THEME_DIR/assets/wlcm.sh" "$TERMUX_DIR/" && chmod +x "$TERMUX_DIR/wlcm.sh"; then
-                    echo -e "${GREEN}[+] Installed welcome script to $TERMUX_DIR/wlcm.sh${NC}"
-                    
-                    # Add the welcome script execution to fish config
-                    if sed -i "s|#logo|bash ~/.termux/wlcm.sh\njp2a -f --colors '$banner_path'|g" "$THEME_DIR/assets/config.fish"; then
-                        echo -e "${GREEN}[+] Configured Fish to display banner${NC}"
-                    else
-                        echo -e "${RED}[!] Failed to configure Fish banner display${NC}"
-                    fi
-                else
-                    echo -e "${RED}[!] Failed to install welcome script${NC}"
-                fi
-            else
-                echo -e "${RED}[!] wlcm.sh not found in theme assets${NC}"
-            fi
+            echo -e "${RED}[!] Failed to set permissions on welcome script${NC}"
         fi
     else
         # Modify motd when banner is not configured
         if [ -f "$PREFIX/etc/motd" ]; then
-            # Change welcome message
-            if sed -i 's/Welcome to Termux!/Welcome to TermuxVoid!/g' "$PREFIX/etc/motd"; then
+            if sed -i 's/Welcome to Termux!/Welcome To MendezTerminal!/g' "$PREFIX/etc/motd"; then
                 echo -e "${GREEN}[+] Modified welcome message in motd${NC}"
             else
                 echo -e "${RED}[!] Failed to modify welcome message${NC}"
-            fi
-            
-            # Change issue reporting URL
-            if sed -i 's|Report issues at https://termux.dev/issues|Termux Void Repo https://termuxvoid.github.io|g' "$PREFIX/etc/motd"; then
-                echo -e "${GREEN}[+] Modified issue reporting URL in motd${NC}"
-            else
-                echo -e "${RED}[!] Failed to modify issue reporting URL${NC}"
             fi
         else
             echo -e "${YELLOW}[!] motd file not found${NC}"
@@ -267,29 +257,94 @@ install_files() {
     # Create necessary directories
     mkdir -p "$CONFIG_DIR/fish" "$TERMUX_DIR" "$CONFIG_DIR"
     
-    # Install Fish configuration
-    if cp "$THEME_DIR/assets/config.fish" "$CONFIG_DIR/fish/"; then
+    # Generate Fish configuration
+    cat << 'EOF' > "$CONFIG_DIR/fish/config.fish"
+if status is-interactive
+    # Commands to run in interactive sessions can go here
+end
+EOF
+
+    # Add fish_greeting only if banner was configured
+    if [ "$BANNER_CONFIGURED" = true ]; then
+        cat << 'EOF' >> "$CONFIG_DIR/fish/config.fish"
+function fish_greeting
+    bash ~/.termux/wlcm.sh
+    echo ""
+    set -l logo '
+    #*******         #*******
+  ************     ************
+ **************   **************
+********#******#  ******##*******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ***************  *******
+*******   *************   *******
+#******     #*******#     *******'
+    echo " "
+    set -l width (tput cols)
+    for line in (string split \n -- $logo)
+        if test -n "$line"
+            set -l pad (math "max(0, floor(($width - 33) / 2))")
+            printf "%s%s\n" (string repeat -n $pad " ") "$line"
+        end
+    end
+end
+EOF
+    fi
+
+    # Append aliases and starship init
+    cat << 'EOF' >> "$CONFIG_DIR/fish/config.fish"
+# navigation
+alias ..='cd ..'
+alias ....='cd ../..'
+alias ......='cd ../../..'
+alias .3='cd ../../..'
+alias .4='cd ../../../..'
+alias .5='cd ../../../../..'
+
+# Changing "ls" to "eza"
+alias la='eza -al --color=always --group-directories-first' # my preferred listing
+alias ls='eza --color=always --group-directories-first' # all files and dirs
+alias ll='eza -l --color=always --group-directories-first' # long format
+alias lt='eza -a --color=always --group-directories-first' # tree listing
+#alias l.='eza -a | grep -E "^\."'
+
+# Changing "nano" to "micro"
+alias nano='micro'
+alias anano='command nano'
+
+# Changing "pkg" to "nala" and keeping "apkg" as original pkg
+alias pkg='nala'
+alias apkg='command pkg'
+
+starship init fish | source
+EOF
+
+    if [ -f "$CONFIG_DIR/fish/config.fish" ]; then
         echo -e "${GREEN}[+] Fish configuration installed${NC}"
     else
         echo -e "${RED}[!] Failed to install Fish configuration${NC}"
     fi
     
     # Install Starship configuration
-    if cp "$THEME_DIR/assets/starship.toml" "$CONFIG_DIR/"; then
+    if cp "$ASSETS_DIR/starship.toml" "$CONFIG_DIR/"; then
         echo -e "${GREEN}[+] Starship configuration installed${NC}"
     else
         echo -e "${RED}[!] Failed to install Starship configuration${NC}"
     fi
     
     # Install Termux color scheme
-    if cp "$THEME_DIR/assets/colors.properties" "$TERMUX_DIR/"; then
+    if cp "$ASSETS_DIR/colors.properties" "$TERMUX_DIR/"; then
         echo -e "${GREEN}[+] Termux color scheme installed${NC}"
     else
         echo -e "${RED}[!] Failed to install color scheme${NC}"
     fi
     
     # Install Termux font
-    if cp "$THEME_DIR/assets/font.ttf" "$TERMUX_DIR/"; then
+    if cp "$ASSETS_DIR/font.ttf" "$TERMUX_DIR/"; then
         echo -e "${GREEN}[+] Termux font installed${NC}"
     else
         echo -e "${RED}[!] Failed to install font${NC}"
@@ -315,10 +370,11 @@ complete_installation() {
     echo -e "- Default shell changed to Fish"
     echo -e "- Starship prompt configured"
     echo -e "- Color scheme and font installed"
+    echo -e "- 'pkg' aliased to 'nala' ('apkg' for original pkg)"
     
     # Show banner-specific notes if configured
     if [ "$BANNER_CONFIGURED" = true ]; then
-        echo -e "- Custom banner configured (requires jp2a)"
+        echo -e "- MendezTerminal ASCII banner configured"
         echo -e "- Welcome script installed to ~/.termux/wlcm.sh"
     else
         echo -e "- MOTD message modified"
