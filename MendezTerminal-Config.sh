@@ -6,10 +6,11 @@
 # Version: 3.3 - Original TermuxVoid-Theme Installer (fish, starship, git, jp2a, eza, custom image banner).
 # Version: 3.4 - Renamed to MendezTerminal-Config.sh; removed jp2a and image banner logic; added nala and micro dependencies; embedded custom wlcm.sh ("Welcome To MendezTerminal!") and custom config.fish with ASCII logo, pkg->nala, and apkg->original pkg aliases.
 # Version: 3.5 - Updated repository source to https://github.com/elmendezz/MendezTerminal-Config.git and added automatic asset path fallback (assets/ or repo root).
+# Version: 3.6 - Added existing installation detection, user confirmation prompt before overwriting, automatic timestamped backup, and clean MOTD restoration when reconfiguring without banner.
 # =============================================
 
 # MendezTerminal-Config
-# Version: 3.5
+# Version: 3.6
 # Author: elmendezz (Based on TermuxVoid Team)
 # Github: https://github.com/elmendezz/MendezTerminal-Config
 # Description: 
@@ -18,7 +19,7 @@
 #   - Starship prompt configuration
 #   - Embedded custom ASCII banner and wlcm.sh
 #   - Automatic dependency installation using nala
-#   - Custom MOTD modification
+#   - Safe reconfiguration detection with automatic backup
 #   - Self-cleaning capability
 
 # =============================================
@@ -39,6 +40,8 @@ ASSETS_DIR="$THEME_DIR/assets"             # Default assets directory inside rep
 CONFIG_DIR="$HOME/.config"                 # User configuration directory
 TERMUX_DIR="$HOME/.termux"                 # Termux specific configuration directory
 BANNER_CONFIGURED=false                    # Flag to track banner configuration
+RECONFIGURED=false                         # Flag to track if previous setup was backed up
+BACKUP_DIR=""                              # Backup directory path when reconfiguring
 SCRIPT_NAME=$(basename "$0")               # Name of this installation script
 
 # =============================================
@@ -59,7 +62,7 @@ REQUIRED_PKGS=(
 # =============================================
 show_header() {
     clear
-    echo -e "${CYAN}MendezTerminal-Config v3.5${NC}"
+    echo -e "${CYAN}MendezTerminal-Config v3.6${NC}"
     echo -e "${GREEN}Professional terminal customization for Termux${NC}\n"
     echo -e "${YELLOW}This script will:${NC}"
     echo -e " • Install Fish shell and set as default"
@@ -90,6 +93,35 @@ cleanup() {
     elif [ -f "$(pwd)/$SCRIPT_NAME" ]; then
         rm -f "$(pwd)/$SCRIPT_NAME"
         echo -e "${GREEN}[+] Removed installation script${NC}"
+    fi
+}
+
+# =============================================
+# FUNCTION: check_existing_config
+# Prevents accidental overwrite on re-installation and creates backup
+# =============================================
+check_existing_config() {
+    if [ -f "$CONFIG_DIR/fish/config.fish" ] || [ -f "$CONFIG_DIR/starship.toml" ] || [ -f "$TERMUX_DIR/wlcm.sh" ]; then
+        echo -e "${YELLOW}[!] Existing MendezTerminal / shell configuration detected.${NC}"
+        read -p "$(echo -e "${CYAN}Do you want to overwrite and reconfigure? [y/N]: ${NC}")" reconf_choice
+        
+        if [[ ! "$reconf_choice" =~ ^[Yy]$ ]]; then
+            echo -e "${GREEN}[✓] Keeping existing configuration untouched.${NC}"
+            cleanup
+            exit 0
+        fi
+
+        RECONFIGURED=true
+        BACKUP_DIR="$HOME/.mendezterminal-backup-$(date +%Y%m%d_%H%M%S)"
+        mkdir -p "$BACKUP_DIR"
+
+        [ -f "$CONFIG_DIR/fish/config.fish" ] && cp "$CONFIG_DIR/fish/config.fish" "$BACKUP_DIR/"
+        [ -f "$CONFIG_DIR/starship.toml" ] && cp "$CONFIG_DIR/starship.toml" "$BACKUP_DIR/"
+        [ -f "$TERMUX_DIR/wlcm.sh" ] && cp "$TERMUX_DIR/wlcm.sh" "$BACKUP_DIR/"
+        [ -f "$TERMUX_DIR/colors.properties" ] && cp "$TERMUX_DIR/colors.properties" "$BACKUP_DIR/"
+        [ -f "$TERMUX_DIR/font.ttf" ] && cp "$TERMUX_DIR/font.ttf" "$BACKUP_DIR/"
+
+        echo -e "${GREEN}[+] Previous configuration backed up to: $BACKUP_DIR${NC}\n"
     fi
 }
 
@@ -234,7 +266,10 @@ EOF
             echo -e "${RED}[!] Failed to set permissions on welcome script${NC}"
         fi
     else
-        # Modify motd when banner is not configured
+        # Clean old welcome script if switching to non-banner mode
+        [ -f "$TERMUX_DIR/wlcm.sh" ] && rm -f "$TERMUX_DIR/wlcm.sh"
+
+        # Modify or recreate motd when banner is not configured
         if [ -f "$PREFIX/etc/motd" ]; then
             if sed -i 's/Welcome to Termux!/Welcome To MendezTerminal!/g' "$PREFIX/etc/motd"; then
                 echo -e "${GREEN}[+] Modified welcome message in motd${NC}"
@@ -242,7 +277,8 @@ EOF
                 echo -e "${RED}[!] Failed to modify welcome message${NC}"
             fi
         else
-            echo -e "${YELLOW}[!] motd file not found${NC}"
+            echo "Welcome To MendezTerminal!" > "$PREFIX/etc/motd"
+            echo -e "${GREEN}[+] Created clean motd greeting${NC}"
         fi
     fi
 }
@@ -372,6 +408,10 @@ complete_installation() {
     echo -e "- Color scheme and font installed"
     echo -e "- 'pkg' aliased to 'nala' ('apkg' for original pkg)"
     
+    if [ "$RECONFIGURED" = true ]; then
+        echo -e "- Previous config backed up to $BACKUP_DIR"
+    fi
+
     # Show banner-specific notes if configured
     if [ "$BANNER_CONFIGURED" = true ]; then
         echo -e "- MendezTerminal ASCII banner configured"
@@ -391,6 +431,7 @@ complete_installation() {
 # MAIN EXECUTION FLOW
 # =============================================
 show_header
+check_existing_config
 check_dependencies
 set_fish_shell
 fetch_theme
