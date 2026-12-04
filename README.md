@@ -1,58 +1,71 @@
 ## MendezTerminal-Config 🚀
 
-BASED ON THE BEST THEME EVER, TermuxVoid Theme
+BASED ON THE BEST THEME EVER, [TermuxVoid-Theme](https://github.com/termuxvoid/TermuxVoid-Theme)
 
-![TermuxVoid Logo](assets/tvr.png)
+```text
+    #*******         #*******
+  ************     ************
+ **************   **************
+********#******#  ******##*******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ******* *******  *******
+*******  ***************  *******
+*******   *************   *******
+#******     #*******#     *******
+```
 
-A professional terminal customization for Termux that transforms your mobile Linux experience with:
+A fast, clean, and personalized terminal setup for Termux that upgrades your mobile Linux workflow with:
 
-- 🐟 Fish shell with intelligent tab completion
-- 🚀 Starship cross-shell prompt
-- 🎨 Custom color schemes and fonts
-- 🖼️ Optional ASCII art banner support
-- 🔄 Automatic dependency handling
+- 🐟 **Fish shell** with intelligent tab completion and custom aliases
+- 🚀 **Starship** cross-shell prompt customized with your name
+- 🎨 **Custom color scheme and Nerd Font** for clean icons and readability
+- 🖼️ **Embedded ASCII art banner** (`Welcome To MendezTerminal!`) with zero extra dependencies
+- ⚡ **Nala package manager** aliased to `pkg` (with `apkg` preserved for original `pkg`)
+- 📝 **Micro editor** aliased to `nano` (with `anano` preserved for original `nano`)
+- 🔄 **Automatic dependency handling** & self-cleaning installer
 
 ## ✨ Features
 
-- **One-click installation**
-- **Custom prompt with your name**
-- **Banner customization** (use your own image!)
-- **Automatic shell configuration**
-- **Clean uninstall** (no leftovers)
+- **One-command installation**
+- **Custom prompt name** (defaults to `MendezTerminal`)
+- **Lightweight embedded ASCII banner** (no `jp2a` or external image rendering needed)
+- **Preconfigured productivity aliases** (`eza` for `ls`, `micro` for `nano`, `nala` for `pkg`)
+- **Self-cleaning script** (removes temporary files and installer after setup)
 
 ## 🛠️ Installation
 
 ### Quick Install (Recommended)
 ```bash
-curl -LO https://github.com/termuxvoid/TermuxVoid-Theme/raw/main/termuxvoid-theme.sh && bash termuxvoid-theme.sh
+curl -sL [https://raw.githubusercontent.com/elmendezz/MendezTerminal-Config/main/MendezTerminal-Config.sh](https://raw.githubusercontent.com/elmendezz/MendezTerminal-Config/main/MendezTerminal-Config.sh) -o MendezTerminal-Config.sh && bash MendezTerminal-Config.sh
 ```
 
-### Alternative Install
-```bash
-apt update && apt install termuxvoid-theme
-```
+## 🖼️ Banner & Greeting
+During installation you can choose to:
+1. Enable the embedded **MendezTerminal** ASCII banner (`~/.termux/wlcm.sh` + `fish_greeting`)
+2. Skip the banner and apply a clean `Welcome To MendezTerminal!` MOTD
 
-## 🖼️ Banner Customization
-During installation you can:
-1. Use the default `tvr.png` banner
-2. Provide your own image path
-3. Skip banner completely
-
-## 🎨 Components Installed
-| Component          | Location                  |
-|--------------------|---------------------------|
-| Fish config        | `~/.config/fish/`         |
-| Starship config    | `~/.config/`              |
-| Color scheme       | `~/.termux/colors.properties` |
-| Custom font       | `~/.termux/font.ttf`      |
+## 🎨 Components & Aliases Installed
+| Component / Alias  | Location / Command             |
+|--------------------|--------------------------------|
+| Fish config        | `~/.config/fish/config.fish`   |
+| Welcome script     | `~/.termux/wlcm.sh`            |
+| Starship config    | `~/.config/starship.toml`      |
+| Color scheme       | `~/.termux/colors.properties`  |
+| Custom font        | `~/.termux/font.ttf`           |
+| `pkg` / `apkg`     | `nala` / original `pkg`        |
+| `nano` / `anano`   | `micro` / original `nano`      |
+| `ls` / `la` / `ll` | `eza` with icons & colors      |
 
 ## 🔄 Post-Installation
-After installation **restart Termux** to see all changes.
+After installation **fully close and reopen Termux** to apply all changes.
 
 ## 📝 Requirements
-- Termux (latest version recommended)
-- Internet connection for installation
+- Termux (latest F-Droid / GitHub release recommended)
+- Active internet connection for package installation
 
 ## 🌟 Credits
-Developed by [Alienkrishn](https://github.com/Anon4You)
-
+- Customized & maintained by [elmendezz](https://github.com/elmendezz)
+- Based on the original work by [Alienkrishn](https://github.com/Anon4You) & [TermuxVoid Team](https://github.com/termuxvoid)
