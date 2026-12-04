@@ -39,7 +39,7 @@ A fast, clean, and personalized terminal setup for Termux that upgrades your mob
 
 ### Quick Install (Recommended)
 ```bash
-curl -sL [https://raw.githubusercontent.com/elmendezz/MendezTerminal-Config/main/MendezTerminal-Config.sh](https://raw.githubusercontent.com/elmendezz/MendezTerminal-Config/main/MendezTerminal-Config.sh) -o MendezTerminal-Config.sh && bash MendezTerminal-Config.sh
+curl -fsSL "https://raw.githubusercontent.com/elmendezz/MendezTerminal-Config/main/MendezTerminal-Config.sh" | bash
 ```
 
 ## 🖼️ Banner & Greeting
